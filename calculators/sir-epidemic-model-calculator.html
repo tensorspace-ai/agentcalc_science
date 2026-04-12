@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>SIR Epidemic Model Calculator</title>
+<meta content="Simulate disease spread with the classic SIR differential equations and explore reproduction numbers." name="description">
+<meta content="SIR model calculator, epidemic simulation, reproduction number" name="keywords">
+
+<link href="_main.css" rel="stylesheet">
+<meta content="science" name="category">
+<link href="https://agentcalc.com/sir-epidemic-model-calculator" rel="canonical">
+<meta content="SIR Epidemic Model Calculator" property="og:title"><meta content="SIR Epidemic Model Calculator" property="twitter:title"><meta content="Simulate disease spread with the classic SIR differential equations and explore reproduction numbers." property="og:description"><meta content="Simulate disease spread with the classic SIR differential equations and explore reproduction numbers." property="twitter:description"><meta content="website" property="og:type"><meta content="summary" name="twitter:card"><script data-qc-schema="calculator" type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "SIR Epidemic Model Calculator", "applicationCategory": "Calculator", "operatingSystem": "Web", "url": "https://agentcalc.com/sir-epidemic-model-calculator", "description": "Simulate disease spread with the classic SIR differential equations and explore reproduction numbers."}</script><script data-qc-schema="faq" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What the inputs mean",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Total population (N) : the total number of people in the modeled population. In a basic SIR model, N stays constant. Initial infected (I₀) : number of infectious people at time 0. Initial recovered (R₀) : number of removed/recovered people at time 0. Initial susceptible (S₀) : implied by the others: S₀ = N − I₀ − R₀ . For the model to make sense you should have N ≥ I₀ + R₀. Infection rate (β) (per day): controls how quickly susceptible people become infected through contact with infectious pe..."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How to interpret results",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Peak infected : the maximum of I(t). This is a proxy for maximum concurrent infectious burden. Time to peak : when I(t) reaches its maximum; depends strongly on β and γ. Final size : how many people have ever been infected by the end of the simulation, often approximated by R(T) − R₀ (assuming recovered represent cumulative infections in the basic model). Early growth vs decline : if your initial state yields R e (0) > 1, I(t) will initially increase; if R e (0) < 1, I(t) typically decreases ..."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Parameter comparison (what changes when you adjust inputs)",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Change Typical effect on the epidemic curve Why Increase β Faster growth, higher and earlier peak; larger total infected More transmission per S–I contact increases incidence Decrease β Slower growth, lower peak; may prevent a major outbreak Reduces R₀ and R e (t) Increase γ Lower peak and shorter outbreak duration People leave I faster (shorter infectious period) Increase I₀ Earlier visible outbreak; peak may occur sooner More initial infectious seed accelerates early dynamics Decrease Δt Mo..."
+      }
+    }
+  ]
+}
+</script></head>
+<body>
+<div class="calculator-container">
+<h1 class="calculator-title"><svg aria-label="Virus icon" class="vertical-middle" fill="currentcolor" height="40" viewbox="0 0 24 24" width="40" xmlns="http://www.w3.org/2000/svg">
+<path d="M12 2a2 2 0 0 1 2 2v1.09a7.002 7.002 0 0 1 4.91 4.91H20a2 2 0 1 1 0 4h-1.09a7.002 7.002 0 0 1-4.91 4.91V20a2 2 0 1 1-4 0v-1.09a7.002 7.002 0 0 1-4.91-4.91H4a2 2 0 1 1 0-4h1.09a7.002 7.002 0 0 1 4.91-4.91V4a2 2 0 0 1 2-2z"></path></svg> SIR Epidemic Model Calculator</h1>
+<section class="calculator-explanation">
+<h2>Overview</h2>
+<p>The SIR model is a classic, deterministic compartment model for infectious disease dynamics. It divides a closed population into three groups:</p>
+<ul>
+<li><strong>S</strong>: susceptible (can become infected)</li>
+<li><strong>I</strong>: infectious (currently infected and able to transmit)</li>
+<li><strong>R</strong>: removed/recovered (no longer infectious; typically assumed immune)</li>
+</ul>
+<p>Given initial conditions and two rate parameters—<strong>β</strong> (infection/transmission rate) and <strong>γ</strong> (recovery/removal rate)—the model produces an “epidemic curve”: infections rise, peak, and then fall as susceptibility is depleted. This calculator simulates that curve numerically over time using a discrete time step.</p>
+</section>
+<section>
+<h2>What the inputs mean</h2>
+<ul>
+<li><strong>Total population (N)</strong>: the total number of people in the modeled population. In a basic SIR model, N stays constant.</li>
+<li><strong>Initial infected (I₀)</strong>: number of infectious people at time 0.</li>
+<li><strong>Initial recovered (R₀)</strong>: number of removed/recovered people at time 0.</li>
+<li><strong>Initial susceptible (S₀)</strong>: implied by the others: <strong>S₀ = N − I₀ − R₀</strong>. For the model to make sense you should have N ≥ I₀ + R₀.</li>
+<li><strong>Infection rate (β)</strong> (per day): controls how quickly susceptible people become infected through contact with infectious people. Larger β makes outbreaks grow faster and peak higher (all else equal).</li>
+<li><strong>Recovery rate (γ)</strong> (per day): controls how quickly infectious people leave the I compartment. The average infectious period is approximately <strong>1/γ</strong> days.</li>
+<li><strong>Time step (Δt)</strong> (days): the simulation increment. Smaller values generally improve numerical stability/accuracy.</li>
+<li><strong>Steps</strong>: number of iterations. Total simulated duration is approximately <strong>Steps × Δt</strong> days.</li>
+</ul>
+</section>
+<section>
+<h2>Model equations (continuous time)</h2>
+<p>The standard SIR differential equations (Kermack–McKendrick) are:</p>
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML">
+<mtable>
+<mtr>
+<mtd><mfrac><mrow><mi>d</mi><mi>S</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mtd>
+<mtd><mo>=</mo></mtd>
+<mtd><mo>−</mo><mi>β</mi><mfrac><mrow><mi>S</mi><mi>I</mi></mrow><mi>N</mi></mfrac></mtd>
+</mtr>
+<mtr>
+<mtd><mfrac><mrow><mi>d</mi><mi>I</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mtd>
+<mtd><mo>=</mo></mtd>
+<mtd><mi>β</mi><mfrac><mrow><mi>S</mi><mi>I</mi></mrow><mi>N</mi></mfrac><mo>−</mo><mi>γ</mi><mi>I</mi></mtd>
+</mtr>
+<mtr>
+<mtd><mfrac><mrow><mi>d</mi><mi>R</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mtd>
+<mtd><mo>=</mo></mtd>
+<mtd><mi>γ</mi><mi>I</mi></mtd>
+</mtr>
+</mtable>
+</math>
+<p>These equations assume that transmission is proportional to the product S·I (homogeneous mixing) and scaled by 1/N.</p>
+</section>
+<section>
+<h2>Key derived quantities</h2>
+<ul>
+<li><strong>Basic reproduction number</strong>: <strong>R₀ = β/γ</strong>. If R₀ &gt; 1 and most people are susceptible, infections can initially grow; if R₀ &lt; 1, infections tend to die out.</li>
+<li><strong>Effective reproduction number</strong>: <strong>R<sub>e</sub>(t) = (β/γ) · (S(t)/N)</strong>. Even with R₀ &gt; 1, R<sub>e</sub>(t) declines as S decreases; the epidemic starts shrinking once R<sub>e</sub>(t) drops below 1.</li>
+<li><strong>Average infectious duration</strong>: about <strong>1/γ</strong> days.</li>
+</ul>
+</section>
+<section>
+<h2>Numerical integration methods</h2>
+<p>This calculator offers two numerical solvers to advance the SIR equations through discrete time steps of size Δt.</p>
+<h3>Forward Euler</h3>
+<p>The simplest approach: evaluate derivatives at the current state and step forward linearly.</p>
+<ul>
+<li><strong>S<sub>n+1</sub> = S<sub>n</sub> − Δt · β · S<sub>n</sub> I<sub>n</sub> / N</strong></li>
+<li><strong>I<sub>n+1</sub> = I<sub>n</sub> + Δt · β · S<sub>n</sub> I<sub>n</sub> / N − Δt · γ · I<sub>n</sub></strong></li>
+<li><strong>R<sub>n+1</sub> = R<sub>n</sub> + Δt · γ · I<sub>n</sub></strong></li>
+</ul>
+<p>Euler is fast but first-order accurate. Large Δt can cause overshooting and produce unrealistic values (e.g., negative S or I), especially when β is high.</p>
+<h3>Runge–Kutta 4 (recommended)</h3>
+<p>The classical fourth-order method evaluates the derivatives at four points within each step and combines them in a weighted average. For most applications, RK4 provides substantially better accuracy than Euler at modest computational cost. It is the recommended choice for quantitative work and publication-quality results.</p>
+<p>The calculator reports a population conservation diagnostic |S+I+R−N| so you can verify numerical integrity regardless of solver choice.</p>
+</section>
+<section>
+<h2>How to interpret results</h2>
+<ul>
+<li><strong>Peak infected</strong>: the maximum of I(t). This is a proxy for maximum concurrent infectious burden.</li>
+<li><strong>Time to peak</strong>: when I(t) reaches its maximum; depends strongly on β and γ.</li>
+<li><strong>Final size</strong>: how many people have ever been infected by the end of the simulation, often approximated by <strong>R(T) − R₀</strong> (assuming recovered represent cumulative infections in the basic model).</li>
+<li><strong>Early growth vs decline</strong>: if your initial state yields R<sub>e</sub>(0) &gt; 1, I(t) will initially increase; if R<sub>e</sub>(0) &lt; 1, I(t) typically decreases immediately.</li>
+</ul>
+<p>To explore interventions conceptually, lowering β (reduced contact/transmission) or raising γ (faster recovery/isolation) reduces R₀ and tends to reduce the peak and total infections.</p>
+</section>
+<section>
+<h2>Worked example</h2>
+<p>Suppose:</p>
+<ul>
+<li>N = 1000</li>
+<li>I₀ = 1</li>
+<li>R₀ = 0 → S₀ = 999</li>
+<li>β = 0.3 per day</li>
+<li>γ = 0.1 per day</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>R₀ = β/γ = 0.3/0.1 = <strong>3</strong></li>
+<li>R<sub>e</sub>(0) = 3 · (999/1000) ≈ <strong>2.997</strong> &gt; 1, so infections initially grow.</li>
+<li>Average infectious period ≈ 1/γ = <strong>10 days</strong>.</li>
+</ul>
+<p>If you run the simulation long enough, I(t) will rise from 1, reach a peak, and eventually fall as S(t) declines and R<sub>e</sub>(t) drops below 1. Try decreasing β to 0.15 (keeping γ = 0.1): R₀ becomes 1.5 and the peak should be smaller and later; decreasing β below 0.1 makes R₀ &lt; 1 and I(t) typically shrinks from the start.</p>
+</section>
+<section>
+<h2>Parameter comparison (what changes when you adjust inputs)</h2>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Typical effect on the epidemic curve</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Increase β</td>
+<td>Faster growth, higher and earlier peak; larger total infected</td>
+<td>More transmission per S–I contact increases incidence</td>
+</tr>
+<tr>
+<td>Decrease β</td>
+<td>Slower growth, lower peak; may prevent a major outbreak</td>
+<td>Reduces R₀ and R<sub>e</sub>(t)</td>
+</tr>
+<tr>
+<td>Increase γ</td>
+<td>Lower peak and shorter outbreak duration</td>
+<td>People leave I faster (shorter infectious period)</td>
+</tr>
+<tr>
+<td>Increase I₀</td>
+<td>Earlier visible outbreak; peak may occur sooner</td>
+<td>More initial infectious seed accelerates early dynamics</td>
+</tr>
+<tr>
+<td>Decrease Δt</td>
+<td>More stable/accurate numerical trajectory (slower to compute)</td>
+<td>Reduces discretization error from Euler steps</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section>
+<h2>Assumptions &amp; limitations</h2>
+<ul>
+<li><strong>Closed population</strong>: N is constant (no births, migration). Deaths are not modeled separately unless you interpret “removed” as including deaths.</li>
+<li><strong>Homogeneous mixing</strong>: everyone is equally likely to contact everyone else; no households, networks, age structure, or geography.</li>
+<li><strong>No incubation/latent period</strong>: infections become infectious immediately (contrast with SEIR models).</li>
+<li><strong>Constant rates</strong>: β and γ are treated as fixed over time; real epidemics have changing behavior, seasonality, interventions, and waning immunity.</li>
+<li><strong>Deterministic dynamics</strong>: randomness is ignored; small outbreaks in small populations can differ substantially from deterministic predictions.</li>
+<li><strong>Numerical approximation</strong>: Euler stepping can introduce error; very large Δt may produce unstable or unrealistic values.</li>
+<li><strong>Not medical advice</strong>: this tool is for education and scenario exploration, not for clinical or public-health decision making.</li>
+</ul>
+<p><strong>Reference:</strong> Kermack, W.O. &amp; McKendrick, A.G. (1927). “A Contribution to the Mathematical Theory of Epidemics.”</p>
+</section>
+<section>
+<h2>Research-quality reporting checklist</h2>
+<ul>
+<li><strong>Numerical method disclosure:</strong> report whether you use Euler or RK4 and the exact step size Δt.</li>
+<li><strong>Reproducibility:</strong> report all initial conditions (N, S₀, I₀, R₀), β, γ, horizon, and solver choice.</li>
+<li><strong>Stability diagnostics:</strong> track population conservation error |(S+I+R)−N| and verify it remains small.</li>
+<li><strong>Sensitivity analysis:</strong> vary β, γ, and Δt to demonstrate robustness of peak timing and final size.</li>
+<li><strong>Model scope:</strong> explicitly state that this is a homogeneous-mixing deterministic SIR model.</li>
+</ul>
+</section><form class="calculator-form" id="sir-form" name="sir-form">
+<label for="pop">Total population N</label> <input id="pop" required="" type="number" value="1000"> <label for="infected">Initial infected I₀</label> <input id="infected" required="" type="number" value="1"> <label for="recovered">Initial recovered R₀</label> <input id="recovered" required="" type="number" value="0"> <label for="beta">Infection rate β</label> <input id="beta" required="" step="any" type="number" value="0.3"> <label for="gamma">Recovery rate γ</label> <input id="gamma" required="" step="any" type="number" value="0.1"> <label for="dt">Time step (days)</label> <input id="dt" required="" step="any" type="number" value="0.1"> <label for="steps">Steps</label> <input id="steps" required="" type="number" value="160"> <label for="solver">Solver</label> <select id="solver"><option value="euler">Forward Euler</option><option value="rk4">Runge-Kutta 4 (recommended)</option></select> <button type="submit">Run Simulation</button>
+</form>
+<div aria-live="polite" class="result" id="sir-result" role="status">
+      Enter parameters and simulate disease progression.
+    </div>
+<script>
+(function() {
+  const form = document.getElementById("sir-form");
+  const result = document.getElementById("sir-result");
+
+  function sirDerivatives(state, beta, gamma, N) {
+    const { S, I, R } = state;
+    return {
+      dS: (-beta * S * I) / N,
+      dI: (beta * S * I) / N - gamma * I,
+      dR: gamma * I,
+    };
+  }
+
+  function stepEuler(state, beta, gamma, N, dt) {
+    const { dS, dI, dR } = sirDerivatives(state, beta, gamma, N);
+    return {
+      S: state.S + dS * dt,
+      I: state.I + dI * dt,
+      R: state.R + dR * dt,
+    };
+  }
+
+  function stepRK4(state, beta, gamma, N, dt) {
+    const k1 = sirDerivatives(state, beta, gamma, N);
+    const s2 = {
+      S: state.S + (k1.dS * dt) / 2,
+      I: state.I + (k1.dI * dt) / 2,
+      R: state.R + (k1.dR * dt) / 2,
+    };
+    const k2 = sirDerivatives(s2, beta, gamma, N);
+    const s3 = {
+      S: state.S + (k2.dS * dt) / 2,
+      I: state.I + (k2.dI * dt) / 2,
+      R: state.R + (k2.dR * dt) / 2,
+    };
+    const k3 = sirDerivatives(s3, beta, gamma, N);
+    const s4 = {
+      S: state.S + k3.dS * dt,
+      I: state.I + k3.dI * dt,
+      R: state.R + k3.dR * dt,
+    };
+    const k4 = sirDerivatives(s4, beta, gamma, N);
+    return {
+      S: state.S + (dt / 6) * (k1.dS + 2 * k2.dS + 2 * k3.dS + k4.dS),
+      I: state.I + (dt / 6) * (k1.dI + 2 * k2.dI + 2 * k3.dI + k4.dI),
+      R: state.R + (dt / 6) * (k1.dR + 2 * k2.dR + 2 * k3.dR + k4.dR),
+    };
+  }
+
+  form.addEventListener("submit", function(e) {
+    e.preventDefault();
+    const N = parseFloat(document.getElementById("pop").value);
+    const I0 = parseFloat(document.getElementById("infected").value);
+    const R0initial = parseFloat(document.getElementById("recovered").value);
+    const beta = parseFloat(document.getElementById("beta").value);
+    const gamma = parseFloat(document.getElementById("gamma").value);
+    const dt = parseFloat(document.getElementById("dt").value);
+    const steps = parseInt(document.getElementById("steps").value, 10);
+    const solver = document.getElementById("solver").value;
+
+    let S = N - I0 - R0initial;
+    let I = I0;
+    let R = R0initial;
+
+    if (
+      !(N > 0) ||
+      !(S >= 0) ||
+      !(I >= 0) ||
+      !(R >= 0) ||
+      !(beta >= 0) ||
+      !(gamma > 0) ||
+      !(dt > 0) ||
+      !(steps > 0)
+    ) {
+      result.textContent =
+        "Please enter valid values: N>0, gamma>0, dt>0, steps>0, and non-negative compartment counts.";
+      return;
+    }
+
+    let peakI = I;
+    let peakStep = 0;
+
+    for (let n = 0; n < steps; n++) {
+      const next =
+        solver === "rk4"
+          ? stepRK4({ S, I, R }, beta, gamma, N, dt)
+          : stepEuler({ S, I, R }, beta, gamma, N, dt);
+      S = Math.max(0, next.S);
+      I = Math.max(0, next.I);
+      R = Math.max(0, next.R);
+
+      if (I > peakI) {
+        peakI = I;
+        peakStep = n + 1;
+      }
+    }
+
+    const R0 = beta / gamma;
+    const ReInitial = R0 * ((N - I0 - R0initial) / N);
+    const ReTerminal = R0 * (S / N);
+    const totalDays = steps * dt;
+    const finalSize = Math.max(0, R - R0initial);
+    const massError = Math.abs(S + I + R - N);
+    const peakTime = peakStep * dt;
+
+    result.innerHTML =
+      `<strong>Simulation summary (${solver.toUpperCase()}):</strong><br>` +
+      `Duration: ${totalDays.toFixed(2)} days<br>` +
+      `Final S=${S.toFixed(2)}, I=${I.toFixed(2)}, R=${R.toFixed(2)}<br>` +
+      `R₀ = ${R0.toFixed(3)}; R<sub>e</sub>(0) = ${ReInitial.toFixed(3)}; R<sub>e</sub>(T) = ${ReTerminal.toFixed(3)}<br>` +
+      `Peak I = ${peakI.toFixed(2)} at day ${peakTime.toFixed(2)}<br>` +
+      `Final size (R(T)−R<sub>init</sub>) = ${finalSize.toFixed(2)}<br>` +
+      `Population conservation error |S+I+R−N| = ${massError.toExponential(2)}`;
+  });
+})();
+</script>
+</div>
+</body>
+</html>
